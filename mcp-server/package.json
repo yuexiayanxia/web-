@@ -1,0 +1,17 @@
+{
+  "name": "worldcup-mcp-server",
+  "version": "1.0.0",
+  "description": "世界杯赛事平台 MCP 服务器 — 接入 WorkBuddy",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc && node dist/index.js",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "^22.0.0"
+  }
+}
