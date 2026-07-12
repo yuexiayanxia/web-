@@ -1,0 +1,37 @@
+{
+  "name": "worldcup-backend",
+  "version": "1.0.0",
+  "description": "世界杯赛事信息与互动预测平台 - 后端",
+  "scripts": {
+    "dev": "mw dev --ts",
+    "build": "mw build",
+    "start": "node ./bootstrap.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@midwayjs/bootstrap": "^3.20.0",
+    "@midwayjs/core": "^3.20.0",
+    "@midwayjs/jwt": "^3.20.0",
+    "@midwayjs/koa": "^3.20.0",
+    "@midwayjs/logger": "^4.0.1",
+    "@midwayjs/swagger": "^3.20.0",
+    "@midwayjs/typeorm": "^3.20.0",
+    "@midwayjs/validate": "^3.20.0",
+    "bcryptjs": "^2.4.3",
+    "class-validator": "^0.14.0",
+    "reflect-metadata": "^0.2.0",
+    "sql.js": "^1.10.0",
+    "typeorm": "^0.3.20"
+  },
+  "devDependencies": {
+    "@midwayjs/cli": "^2.0.0",
+    "@midwayjs/mock": "^4.2.1",
+    "@types/bcryptjs": "^2.4.0",
+    "@types/supertest": "^6.0.0",
+    "supertest": "^7.0.0",
+    "ts-node": "^10.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  }
+}
