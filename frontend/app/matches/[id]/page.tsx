@@ -2,11 +2,12 @@ import { fetchMatch } from '@/lib/bff';
 import { PredictionForm } from '@/components/PredictionForm';
 import { CommentList } from '@/components/CommentList';
 
-export default async function MatchPage({ params }: { params: { id: string } }) {
+export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   let match: any = null;
   let error: string | null = null;
   try {
-    match = await fetchMatch(Number(params.id)) as any;
+    match = await fetchMatch(Number(id)) as any;
   } catch (e: any) {
     error = e.message;
   }

@@ -7,6 +7,7 @@ export default async function HomePage() {
     tournaments = await fetchTournaments() as any[];
   } catch (e: any) {
     error = e.message;
+    console.error('[HomePage] fetch error:', e);
   }
 
   if (error) {

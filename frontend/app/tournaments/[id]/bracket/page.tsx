@@ -9,11 +9,12 @@ const stageNames: Record<string, string> = {
   final: '决赛',
 };
 
-export default async function BracketPage({ params }: { params: { id: string } }) {
+export default async function BracketPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   let bracket: any = null;
   let error: string | null = null;
   try {
-    bracket = await fetchBracket(Number(params.id)) as any;
+    bracket = await fetchBracket(Number(id)) as any;
   } catch (e: any) {
     error = e.message;
   }
@@ -40,7 +41,7 @@ export default async function BracketPage({ params }: { params: { id: string } }
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <a href={`/tournaments/${params.id}`} className="text-blue-600 hover:underline mb-4 inline-block">← 返回赛事</a>
+        <a href={`/tournaments/${id}`} className="text-blue-600 hover:underline mb-4 inline-block">← 返回赛事</a>
         <h1 className="text-2xl font-bold mb-6">淘汰赛对阵图</h1>
         <div className="space-y-8">
           {Object.entries(bracket).map(([stage, matches]: [string, any]) => (

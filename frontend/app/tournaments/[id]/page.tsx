@@ -1,10 +1,11 @@
 import { fetchTournament } from '@/lib/bff';
 
-export default async function TournamentPage({ params }: { params: { id: string } }) {
+export default async function TournamentPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   let tournament: any = null;
   let error: string | null = null;
   try {
-    tournament = await fetchTournament(Number(params.id)) as any;
+    tournament = await fetchTournament(Number(id)) as any;
   } catch (e: any) {
     error = e.message;
   }

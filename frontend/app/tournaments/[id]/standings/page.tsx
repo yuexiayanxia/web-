@@ -1,10 +1,11 @@
 import { fetchStandings } from '@/lib/bff';
 
-export default async function StandingsPage({ params }: { params: { id: string } }) {
+export default async function StandingsPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   let groups: any[] = [];
   let error: string | null = null;
   try {
-    groups = await fetchStandings(Number(params.id)) as any[];
+    groups = await fetchStandings(Number(id)) as any[];
   } catch (e: any) {
     error = e.message;
   }
@@ -31,7 +32,7 @@ export default async function StandingsPage({ params }: { params: { id: string }
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <a href={`/tournaments/${params.id}`} className="text-blue-600 hover:underline mb-4 inline-block">← 返回赛事</a>
+        <a href={`/tournaments/${id}`} className="text-blue-600 hover:underline mb-4 inline-block">← 返回赛事</a>
         <h1 className="text-2xl font-bold mb-6">小组积分榜</h1>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {groups.map((g: any) => (

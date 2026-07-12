@@ -1,11 +1,12 @@
 import { fetchTeam } from '@/lib/bff';
 import { FavoriteButton } from '@/components/FavoriteButton';
 
-export default async function TeamPage({ params }: { params: { id: string } }) {
+export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   let team: any = null;
   let error: string | null = null;
   try {
-    team = await fetchTeam(Number(params.id)) as any;
+    team = await fetchTeam(Number(id)) as any;
   } catch (e: any) {
     error = e.message;
   }
