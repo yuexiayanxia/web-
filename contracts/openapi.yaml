@@ -1,0 +1,939 @@
+openapi: 3.0.3
+info:
+  title: World Cup Platform API
+  description: |
+    世界杯赛事信息与互动预测平台 API 契约。
+
+    此文件是前后端共享的唯一事实来源（Single Source of Truth）。
+    前端通过 BFF 路由代理调用，后端按此契约实现。
+
+    ## 认证方式
+    - 除注册、登录外，所有需要认证的接口使用 JWT Bearer Token
+    - Header: `Authorization: Bearer <token>`
+
+    ## 错误响应格式
+    所有错误返回统一格式：
+    ```json
+    { "code": "ERROR_CODE", "message": "描述信息", "details": {} }
+    ```
+
+    ## 错误码
+    | Code | HTTP Status | 说明 |
+    |------|-------------|------|
+    | VALIDATION_ERROR | 400 | 输入验证失败（如用户名重复） |
+    | UNAUTHORIZED | 401 | 未认证或认证失败 |
+    | FORBIDDEN | 403 | 无权限（如非管理员） |
+    | NOT_FOUND | 404 | 资源不存在 |
+    | PREDICTION_LOCKED | 400 | 比赛已开赛，禁止预测/修改 |
+    | DUPLICATE_PREDICTION | 409 | 并发重复预测（防御性） |
+    | INTERNAL_ERROR | 500 | 服务器内部错误 |
+  version: 1.0.0
+  contact:
+    name: World Cup Platform
+servers:
+  - url: http://localhost:3001/api/v1
+    description: 后端 API（开发环境）
+  - url: /api
+    description: 前端 BFF 代理（同源）
+
+tags:
+  - name: auth
+    description: 认证
+  - name: tournaments
+    description: 赛事
+  - name: teams
+    description: 球队
+  - name: matches
+    description: 比赛
+  - name: standings
+    description: 积分榜
+  - name: bracket
+    description: 淘汰赛
+  - name: predictions
+    description: 预测
+  - name: comments
+    description: 评论
+  - name: favorites
+    description: 收藏
+  - name: admin
+    description: 管理员
+
+paths:
+  # ─── Auth ───
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: 用户注册
+      description: 创建新用户账户，返回 JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username:
+                  type: string
+                  minLength: 2
+                  maxLength: 50
+                  example: football_fan
+                email:
+                  type: string
+                  format: email
+                  example: fan@example.com
+                password:
+                  type: string
+                  minLength: 6
+                  example: mypassword
+      responses:
+        '200':
+          description: 注册成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIs...
+                  user:
+                    $ref: '#/components/schemas/UserInfo'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: 用户登录
+      description: 使用邮箱+密码登录，返回 JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@worldcup.com
+                password:
+                  type: string
+                  example: admin123456
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/UserInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: 获取当前用户信息
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: 当前用户信息
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ─── Tournaments ───
+  /tournaments:
+    get:
+      tags: [tournaments]
+      summary: 列出所有赛事
+      description: 返回所有世界杯赛事，按年份降序排列
+      responses:
+        '200':
+          description: 赛事列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tournament'
+
+  /tournaments/{id}:
+    get:
+      tags: [tournaments]
+      summary: 获取赛事详情
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 赛事详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tournament'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tournaments/{id}/teams:
+    get:
+      tags: [tournaments]
+      summary: 获取赛事参赛球队
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 球队列表（含小组信息）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/Team'
+                    - type: object
+                      properties:
+                        groupName:
+                          type: string
+                          example: A
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tournaments/{id}/matches:
+    get:
+      tags: [matches]
+      summary: 获取赛事比赛列表
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - name: stage
+          in: query
+          schema:
+            type: string
+            enum: [group, round32, round16, quarterfinal, semifinal, thirdPlace, final]
+        - name: group
+          in: query
+          schema:
+            type: string
+            example: A
+      responses:
+        '200':
+          description: 比赛列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Match'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tournaments/{id}/standings:
+    get:
+      tags: [standings]
+      summary: 获取小组积分榜
+      description: |
+        返回各小组积分榜，按积分→净胜球→进球数排序。
+        可用 group 参数筛选特定小组。
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - name: group
+          in: query
+          schema:
+            type: string
+            example: A
+      responses:
+        '200':
+          description: 积分榜
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    groupName:
+                      type: string
+                      example: A
+                    standings:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/StandingsEntry'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tournaments/{id}/bracket:
+    get:
+      tags: [bracket]
+      summary: 获取淘汰赛对阵图
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 淘汰赛对阵图
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  round32:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+                  round16:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+                  quarterfinal:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+                  semifinal:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+                  thirdPlace:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+                  final:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ─── Matches ───
+  /matches/{id}:
+    get:
+      tags: [matches]
+      summary: 获取比赛详情
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 比赛详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Match'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /matches/{id}/predictions:
+    get:
+      tags: [predictions]
+      summary: 获取当前用户对该比赛的预测
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 用户的预测（可能为 null）
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/Prediction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [predictions]
+      summary: 提交比分预测
+      description: |
+        提交或更新比分预测。
+
+        **并发控制**：
+        - 同一用户对同一场比赛只能保留一条预测（UNIQUE 约束）
+        - 使用 INSERT ... ON CONFLICT DO UPDATE（upsert）避免重复
+        - 事务 + pessimistic_write 行锁防止并发竞争
+        - 比赛状态非 scheduled 时禁止提交（PREDICTION_LOCKED）
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [homeScore, awayScore]
+              properties:
+                homeScore:
+                  type: integer
+                  minimum: 0
+                  example: 2
+                awayScore:
+                  type: integer
+                  minimum: 0
+                  example: 1
+      responses:
+        '200':
+          description: 预测成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prediction'
+        '400':
+          description: 比赛已开赛，禁止预测
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: PREDICTION_LOCKED
+                  message:
+                    type: string
+                  details:
+                    type: object
+                    properties:
+                      matchId:
+                        type: integer
+                      status:
+                        type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [predictions]
+      summary: 删除预测
+      description: 删除当前用户对该比赛的预测。比赛已开赛时禁止删除。
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+        '400':
+          description: 比赛已开赛，禁止删除
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /predictions:
+    get:
+      tags: [predictions]
+      summary: 获取当前用户的所有预测
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: tournamentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 预测列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Prediction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ─── Comments ───
+  /matches/{id}/comments:
+    get:
+      tags: [comments]
+      summary: 获取比赛评论列表
+      description: 返回评论树（含嵌套回复），按创建时间降序排列
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 评论列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentTree'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [comments]
+      summary: 发表评论
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  example: 这场比赛太精彩了！
+                parentId:
+                  type: integer
+                  nullable: true
+                  description: 回复的父评论 ID（为 null 表示顶级评论）
+      responses:
+        '200':
+          description: 评论发表成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /comments/{id}:
+    delete:
+      tags: [comments]
+      summary: 删除评论
+      description: 仅评论作者可删除自己的评论
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ─── Favorites ───
+  /matches/{id}/favorite:
+    post:
+      tags: [favorites]
+      summary: 收藏比赛
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 收藏成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [favorites]
+      summary: 取消收藏比赛
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 取消收藏成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /favorites:
+    get:
+      tags: [favorites]
+      summary: 获取当前用户收藏的比赛列表
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: 收藏比赛列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Match'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ─── Teams ───
+  /teams/{id}:
+    get:
+      tags: [teams]
+      summary: 获取球队详情
+      description: 返回球队信息及参赛记录
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 球队详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Team'
+                  - type: object
+                    properties:
+                      tournaments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            name:
+                              type: string
+                            year:
+                              type: integer
+                            groupName:
+                              type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ─── Admin ───
+  /matches/{id}/result:
+    patch:
+      tags: [admin]
+      summary: 录入比赛结果（管理员）
+      description: 管理员录入比赛比分，比赛状态自动设为 completed
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [homeScore, awayScore]
+              properties:
+                homeScore:
+                  type: integer
+                  minimum: 0
+                  example: 3
+                awayScore:
+                  type: integer
+                  minimum: 0
+                  example: 1
+      responses:
+        '200':
+          description: 结果录入成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  match:
+                    $ref: '#/components/schemas/Match'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+
+  responses:
+    ValidationError:
+      description: 输入验证失败
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: 未认证或认证失败
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: NOT_FOUND
+        message:
+          type: string
+          example: 资源不存在
+        details:
+          type: object
+
+    UserInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: admin
+        email:
+          type: string
+          example: admin@worldcup.com
+        role:
+          type: string
+          enum: [user, admin]
+          example: admin
+
+    Tournament:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        name:
+          type: string
+          example: 2022 FIFA World Cup
+        year:
+          type: integer
+          example: 2022
+        hostCountry:
+          type: string
+          example: Qatar
+        startDate:
+          type: string
+          format: date
+          example: '2022-11-20'
+        endDate:
+          type: string
+          format: date
+          example: '2022-12-18'
+        status:
+          type: string
+          enum: [upcoming, ongoing, completed]
+          example: completed
+        createdAt:
+          type: string
+          format: date-time
+
+    Team:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Brazil
+        code:
+          type: string
+          example: BRA
+        flagUrl:
+          type: string
+          nullable: true
+
+    Match:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        tournamentId:
+          type: integer
+          example: 3
+        stage:
+          type: string
+          enum: [group, round32, round16, quarterfinal, semifinal, thirdPlace, final]
+          example: group
+        groupName:
+          type: string
+          nullable: true
+          example: A
+        homeTeamId:
+          type: integer
+          example: 1
+        awayTeamId:
+          type: integer
+          example: 2
+        matchDate:
+          type: string
+          format: date-time
+          example: '2022-11-20T19:00:00Z'
+        venue:
+          type: string
+          example: Al Bayt Stadium
+        status:
+          type: string
+          enum: [scheduled, ongoing, completed]
+          example: completed
+        homeScore:
+          type: integer
+          nullable: true
+          example: 0
+        awayScore:
+          type: integer
+          nullable: true
+          example: 2
+        homeTeam:
+          $ref: '#/components/schemas/Team'
+        awayTeam:
+          $ref: '#/components/schemas/Team'
+        tournament:
+          $ref: '#/components/schemas/Tournament'
+
+    Prediction:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          example: 1
+        matchId:
+          type: integer
+          example: 1
+        homeScore:
+          type: integer
+          example: 2
+        awayScore:
+          type: integer
+          example: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        match:
+          $ref: '#/components/schemas/Match'
+
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          example: 1
+        matchId:
+          type: integer
+          example: 1
+        content:
+          type: string
+          example: 精彩的比赛！
+        parentId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/UserInfo'
+
+    CommentTree:
+      allOf:
+        - $ref: '#/components/schemas/Comment'
+        - type: object
+          properties:
+            replies:
+              type: array
+              items:
+                $ref: '#/components/schemas/CommentTree'
+
+    StandingsEntry:
+      type: object
+      properties:
+        teamId:
+          type: integer
+          example: 1
+        teamName:
+          type: string
+          example: Netherlands
+        teamCode:
+          type: string
+          example: NED
+        flagUrl:
+          type: string
+          nullable: true
+        played:
+          type: integer
+          example: 3
+        won:
+          type: integer
+          example: 2
+        drawn:
+          type: integer
+          example: 1
+        lost:
+          type: integer
+          example: 0
+        goalsFor:
+          type: integer
+          example: 5
+        goalsAgainst:
+          type: integer
+          example: 2
+        goalDifference:
+          type: integer
+          example: 3
+        points:
+          type: integer
+          example: 7
