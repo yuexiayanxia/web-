@@ -1,11 +1,16 @@
-import { fetchMatches } from '@/lib/bff';
+import { fetchMatches } from "@/lib/bff";
+import Link from "next/link";
 
-export default async function SchedulePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SchedulePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   let matches: any[] = [];
   let error: string | null = null;
   try {
-    matches = await fetchMatches(Number(id)) as any[];
+    matches = (await fetchMatches(Number(id))) as any[];
   } catch (e: any) {
     error = e.message;
   }
@@ -32,18 +37,29 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <a href={`/tournaments/${id}`} className="text-blue-600 hover:underline mb-4 inline-block">← 返回赛事</a>
+        <Link
+          href={`/tournaments/${id}`}
+          className="text-blue-600 hover:underline mb-4 inline-block"
+        >
+          ← 返回赛事
+        </Link>
         <h1 className="text-2xl font-bold mb-6">赛程</h1>
         <div className="space-y-3">
           {matches.map((m: any) => (
-            <a key={m.id} href={`/matches/${m.id}`} className="block bg-white rounded-lg shadow p-4 hover:shadow-md transition">
+            <a
+              key={m.id}
+              href={`/matches/${m.id}`}
+              className="block bg-white rounded-lg shadow p-4 hover:shadow-md transition"
+            >
               <div className="flex items-center justify-between">
                 <div className="flex-1 text-right pr-4">
                   <span className="font-semibold">{m.homeTeam?.name}</span>
                 </div>
                 <div className="px-4 py-2 bg-gray-100 rounded">
-                  {m.status === 'completed' ? (
-                    <span className="font-bold">{m.homeScore} - {m.awayScore}</span>
+                  {m.status === "completed" ? (
+                    <span className="font-bold">
+                      {m.homeScore} - {m.awayScore}
+                    </span>
                   ) : (
                     <span className="text-gray-500 text-sm">VS</span>
                   )}
@@ -53,7 +69,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
                 </div>
               </div>
               <div className="text-center text-xs text-gray-500 mt-2">
-                {new Date(m.matchDate).toLocaleString('zh-CN')} · {m.venue}
+                {new Date(m.matchDate).toLocaleString("zh-CN")} · {m.venue}
               </div>
             </a>
           ))}

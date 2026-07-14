@@ -17,7 +17,7 @@ export default {
     dataSource: {
       default: {
         type: 'sqljs',
-        location: join(__dirname, '../../data/worldcup.db'),
+        location: process.env.DB_PATH || join(__dirname, '../../data/worldcup.db'),
         autoSave: true,
         synchronize: true,
         logging: false,

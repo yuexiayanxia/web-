@@ -28,6 +28,7 @@ export interface SeedMatch {
   status: 'scheduled' | 'ongoing' | 'completed';
   homeScore: number | null;
   awayScore: number | null;
+  bracketPosition?: number | null;
 }
 
 export interface SeedData {

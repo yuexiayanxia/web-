@@ -1,6 +1,6 @@
 import { Provide } from '@midwayjs/core';
 import { InjectEntityModel } from '@midwayjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { Match } from '../entity/match.entity';
 
 @Provide()
@@ -11,12 +11,12 @@ export class BracketService {
   async getBracket(tournamentId: number) {
     const knockoutStages = ['round32', 'round16', 'quarterfinal', 'semifinal', 'thirdPlace', 'final'];
     const matches = await this.matchModel.find({
-      where: { tournamentId, stage: knockoutStages as any },
+      where: { tournamentId, stage: In(knockoutStages) },
       relations: ['homeTeam', 'awayTeam'],
-      order: { matchDate: 'ASC' },
+      order: { bracketPosition: 'ASC', matchDate: 'ASC' },
     });
 
-    const bracket: Record<string, any> = {};
+    const bracket: Record<string, any[]> = {};
     for (const stage of knockoutStages) {
       bracket[stage] = matches.filter(m => m.stage === stage);
     }

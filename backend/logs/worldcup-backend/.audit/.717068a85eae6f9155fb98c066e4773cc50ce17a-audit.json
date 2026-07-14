@@ -1,0 +1,20 @@
+{
+  "keep": {
+    "days": true,
+    "amount": 7
+  },
+  "auditLog": "C:\\Users\\yuexi\\Desktop\\web开发大作业\\backend\\logs\\worldcup-backend\\.audit\\.717068a85eae6f9155fb98c066e4773cc50ce17a-audit.json",
+  "files": [
+    {
+      "date": 1783926290882,
+      "name": "C:\\Users\\yuexi\\Desktop\\web开发大作业\\backend\\logs\\worldcup-backend\\common-error.log.2026-07-13",
+      "hash": "2a436b06b3eda20e753c31007e035198"
+    },
+    {
+      "date": 1783997846458,
+      "name": "C:\\Users\\yuexi\\Desktop\\web开发大作业\\backend\\logs\\worldcup-backend\\common-error.log.2026-07-14",
+      "hash": "4c9df9cbab1a96900243f983fc0e9ceb"
+    }
+  ],
+  "hashType": "md5"
+}

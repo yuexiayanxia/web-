@@ -37,6 +37,9 @@ export class Match {
   @Column({ name: 'away_score', type: 'int', nullable: true })
   awayScore: number;
 
+  @Column({ name: 'bracket_position', type: 'int', nullable: true })
+  bracketPosition: number;
+
   @ManyToOne(() => Tournament)
   @JoinColumn({ name: 'tournament_id' })
   tournament: Tournament;

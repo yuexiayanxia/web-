@@ -1,0 +1,20 @@
+{
+  "keep": {
+    "days": true,
+    "amount": 7
+  },
+  "auditLog": "C:\\Users\\yuexi\\Desktop\\web开发大作业\\backend\\logs\\worldcup-backend\\.audit\\.d12a77a2173a9b13ea8de451b17f5790308febd6-audit.json",
+  "files": [
+    {
+      "date": 1783926290883,
+      "name": "C:\\Users\\yuexi\\Desktop\\web开发大作业\\backend\\logs\\worldcup-backend\\midway-app.log.2026-07-13",
+      "hash": "507a1e9bb4263248316099d3eb137fe7"
+    },
+    {
+      "date": 1783997846460,
+      "name": "C:\\Users\\yuexi\\Desktop\\web开发大作业\\backend\\logs\\worldcup-backend\\midway-app.log.2026-07-14",
+      "hash": "25687d42365b39c1136f6d487fe42c90"
+    }
+  ],
+  "hashType": "md5"
+}

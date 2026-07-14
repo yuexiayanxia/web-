@@ -23,9 +23,13 @@ export class PredictionController {
     );
   }
 
-  @Get('/matches/:id/predictions', { middleware: [AuthMiddleware] })
-  async findByMatch(@Param('id') matchId: number) {
-    return this.predictionService.findByMatch(this.ctx.user.userId, matchId);
+  @Get('/matches/:matchId/predictions', { middleware: [AuthMiddleware] })
+  async findByMatch(@Param('matchId') matchId: number) {
+    const prediction = await this.predictionService.findByMatch(this.ctx.user.userId, matchId);
+    // MidwayJS treats null return as 404; explicitly serialize null to JSON
+    this.ctx.type = 'application/json';
+    this.ctx.body = JSON.stringify(prediction ?? null);
+    this.ctx.status = 200;
   }
 
   @Get('/predictions', { middleware: [AuthMiddleware] })

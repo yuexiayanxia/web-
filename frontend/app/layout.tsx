@@ -31,12 +31,22 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <nav className="bg-blue-600 text-white px-6 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <Link href="/" className="font-bold text-lg">世界杯赛事平台</Link>
+            <Link href="/" className="font-bold text-lg">
+              世界杯赛事平台
+            </Link>
             <div className="flex gap-4 text-sm">
-              <Link href="/" className="hover:underline">首页</Link>
-              <Link href="/dashboard" className="hover:underline">用户中心</Link>
-              <Link href="/login" className="hover:underline">登录</Link>
-              <Link href="/register" className="hover:underline">注册</Link>
+              <Link href="/" className="hover:underline">
+                首页
+              </Link>
+              <Link href="/dashboard" className="hover:underline">
+                用户中心
+              </Link>
+              <Link href="/login" className="hover:underline">
+                登录
+              </Link>
+              <Link href="/register" className="hover:underline">
+                注册
+              </Link>
             </div>
           </div>
         </nav>

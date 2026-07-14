@@ -67,6 +67,7 @@ export async function runSeed(dataSource: DataSource) {
           status: seedMatch.status as any,
           homeScore: seedMatch.homeScore,
           awayScore: seedMatch.awayScore,
+          bracketPosition: (seedMatch as any).bracketPosition ?? null,
         } as any);
         await matchRepo.save(match);
       }

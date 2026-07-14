@@ -1,12 +1,11 @@
-import { Provide, Scope, ScopeEnum, Inject } from '@midwayjs/core';
+import { Provide } from '@midwayjs/core';
 import { InjectEntityModel } from '@midwayjs/typeorm';
-import { Repository, DataSource, QueryFailedError } from 'typeorm';
+import { Repository, QueryFailedError } from 'typeorm';
 import { Prediction } from '../entity/prediction.entity';
 import { Match } from '../entity/match.entity';
 import { BizError } from '../interface';
 
 @Provide()
-@Scope(ScopeEnum.Request)
 export class PredictionService {
   @InjectEntityModel(Prediction)
   predictionModel: Repository<Prediction>;
@@ -14,14 +13,11 @@ export class PredictionService {
   @InjectEntityModel(Match)
   matchModel: Repository<Match>;
 
-  @Inject()
-  dataSource: DataSource;
-
   async createOrUpdate(userId: number, matchId: number, homeScore: number, awayScore: number) {
-    return this.dataSource.transaction(async (manager) => {
+    // Use matchModel.manager.transaction() to avoid DataSource DI issues
+    return this.matchModel.manager.transaction(async (manager) => {
       const match = await manager
         .createQueryBuilder(Match, 'm')
-        .setLock('pessimistic_write')
         .where('m.id = :matchId', { matchId })
         .getOne();
 
@@ -61,7 +57,7 @@ export class PredictionService {
 
   async findByUser(userId: number, tournamentId?: number) {
     const qb = this.predictionModel.createQueryBuilder('p')
-      .leftJoinAndSelect('p.match', 'm')
+      .leftJoinAndSelect(Match, 'm', 'm.id = p.match_id')
       .leftJoinAndSelect('m.homeTeam', 'ht')
       .leftJoinAndSelect('m.awayTeam', 'at')
       .where('p.user_id = :userId', { userId });

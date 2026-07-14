@@ -1,13 +1,19 @@
-import { fetchMatch } from '@/lib/bff';
-import { PredictionForm } from '@/components/PredictionForm';
-import { CommentList } from '@/components/CommentList';
+import { fetchMatch } from "@/lib/bff";
+import { PredictionForm } from "@/components/PredictionForm";
+import { CommentList } from "@/components/CommentList";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import Link from "next/link";
 
-export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MatchPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   let match: any = null;
   let error: string | null = null;
   try {
-    match = await fetchMatch(Number(id)) as any;
+    match = (await fetchMatch(Number(id))) as any;
   } catch (e: any) {
     error = e.message;
   }
@@ -34,16 +40,23 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <a href={`/tournaments/${match.tournamentId}`} className="text-blue-600 hover:underline mb-4 inline-block">← 返回赛事</a>
-        
+        <Link
+          href={`/tournaments/${match.tournamentId}`}
+          className="text-blue-600 hover:underline mb-4 inline-block"
+        >
+          ← 返回赛事
+        </Link>
+
         <div className="bg-white rounded-lg shadow p-6 mb-6">
           <div className="flex items-center justify-between">
             <div className="flex-1 text-center">
               <h2 className="text-xl font-bold">{match.homeTeam?.name}</h2>
             </div>
             <div className="px-8">
-              {match.status === 'completed' ? (
-                <div className="text-3xl font-bold">{match.homeScore} - {match.awayScore}</div>
+              {match.status === "completed" ? (
+                <div className="text-3xl font-bold">
+                  {match.homeScore} - {match.awayScore}
+                </div>
               ) : (
                 <div className="text-gray-500">VS</div>
               )}
@@ -53,7 +66,10 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             </div>
           </div>
           <div className="text-center text-sm text-gray-500 mt-4">
-            {new Date(match.matchDate).toLocaleString('zh-CN')} · {match.venue}
+            {new Date(match.matchDate).toLocaleString("zh-CN")} · {match.venue}
+          </div>
+          <div className="text-center mt-3">
+            <FavoriteButton matchId={match.id} />
           </div>
         </div>
 

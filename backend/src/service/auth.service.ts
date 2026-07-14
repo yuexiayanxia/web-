@@ -16,6 +16,11 @@ export class AuthService {
   jwtService: JwtService;
 
   async register(username: string, email: string, password: string) {
+    // Validate required fields
+    if (!username || !email || !password) {
+      throw new BizError('VALIDATION_ERROR', '用户名、邮箱和密码为必填项');
+    }
+
     const existing = await this.userModel.findOne({
       where: [{ username }, { email }],
     });
@@ -25,10 +30,17 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const user = this.userModel.create({ username, email, passwordHash, role: 'user' });
-    const saved = await this.userModel.save(user);
 
-    const token = await this.generateToken(saved);
-    return { token, user: { id: saved.id, username: saved.username, email: saved.email, role: saved.role } };
+    try {
+      const saved = await this.userModel.save(user);
+      const token = await this.generateToken(saved);
+      return { token, user: { id: saved.id, username: saved.username, email: saved.email, role: saved.role } };
+    } catch (err: any) {
+      if (err.message?.includes('UNIQUE constraint failed')) {
+        throw new BizError('VALIDATION_ERROR', '用户名或邮箱已存在');
+      }
+      throw err;
+    }
   }
 
   async login(email: string, password: string) {

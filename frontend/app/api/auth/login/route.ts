@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { login } from '@/lib/bff';
+import { NextRequest, NextResponse } from "next/server";
+import { login } from "@/lib/bff";
 
 export async function POST(request: NextRequest) {
   try {
@@ -7,6 +7,9 @@ export async function POST(request: NextRequest) {
     const result = await login(body.email, body.password);
     return NextResponse.json(result);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json(
+      { error: error.message },
+      { status: error.status || 400 },
+    );
   }
 }

@@ -10,14 +10,14 @@ export class FavoriteController {
   @Inject(REQUEST_CTX_KEY)
   ctx: any;
 
-  @Post('/teams/:id/favorite', { middleware: [AuthMiddleware] })
-  async add(@Param('id') teamId: number) {
-    return this.favoriteService.add(this.ctx.user.userId, teamId);
+  @Post('/matches/:id/favorite', { middleware: [AuthMiddleware] })
+  async add(@Param('id') matchId: number) {
+    return this.favoriteService.add(this.ctx.user.userId, matchId);
   }
 
-  @Del('/teams/:id/favorite', { middleware: [AuthMiddleware] })
-  async remove(@Param('id') teamId: number) {
-    return this.favoriteService.remove(this.ctx.user.userId, teamId);
+  @Del('/matches/:id/favorite', { middleware: [AuthMiddleware] })
+  async remove(@Param('id') matchId: number) {
+    return this.favoriteService.remove(this.ctx.user.userId, matchId);
   }
 
   @Get('/favorites', { middleware: [AuthMiddleware] })

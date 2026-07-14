@@ -8,24 +8,24 @@ export class FavoriteService {
   @InjectEntityModel(Favorite)
   favoriteModel: Repository<Favorite>;
 
-  async add(userId: number, teamId: number) {
-    const existing = await this.favoriteModel.findOne({ where: { userId, teamId } });
+  async add(userId: number, matchId: number) {
+    const existing = await this.favoriteModel.findOne({ where: { userId, matchId } });
     if (existing) return { success: true, message: '已收藏' };
-    const favorite = this.favoriteModel.create({ userId, teamId });
+    const favorite = this.favoriteModel.create({ userId, matchId });
     await this.favoriteModel.save(favorite);
     return { success: true };
   }
 
-  async remove(userId: number, teamId: number) {
-    await this.favoriteModel.delete({ userId, teamId });
+  async remove(userId: number, matchId: number) {
+    await this.favoriteModel.delete({ userId, matchId });
     return { success: true };
   }
 
   async findByUser(userId: number) {
     const favorites = await this.favoriteModel.find({
       where: { userId },
-      relations: ['team'],
+      relations: ['match', 'match.homeTeam', 'match.awayTeam', 'match.tournament'],
     });
-    return favorites.map(f => f.team);
+    return favorites.map(f => f.match);
   }
 }

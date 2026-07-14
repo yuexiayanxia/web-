@@ -1,11 +1,16 @@
-import { fetchStandings } from '@/lib/bff';
+import { fetchStandings } from "@/lib/bff";
+import Link from "next/link";
 
-export default async function StandingsPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StandingsPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   let groups: any[] = [];
   let error: string | null = null;
   try {
-    groups = await fetchStandings(Number(id)) as any[];
+    groups = (await fetchStandings(Number(id))) as any[];
   } catch (e: any) {
     error = e.message;
   }
@@ -32,12 +37,22 @@ export default async function StandingsPage({ params }: { params: Promise<{ id: 
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <a href={`/tournaments/${id}`} className="text-blue-600 hover:underline mb-4 inline-block">← 返回赛事</a>
+        <Link
+          href={`/tournaments/${id}`}
+          className="text-blue-600 hover:underline mb-4 inline-block"
+        >
+          ← 返回赛事
+        </Link>
         <h1 className="text-2xl font-bold mb-6">小组积分榜</h1>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {groups.map((g: any) => (
-            <div key={g.groupName} className="bg-white rounded-lg shadow overflow-hidden">
-              <div className="bg-blue-600 text-white px-4 py-2 font-semibold">小组 {g.groupName}</div>
+            <div
+              key={g.groupName}
+              className="bg-white rounded-lg shadow overflow-hidden"
+            >
+              <div className="bg-blue-600 text-white px-4 py-2 font-semibold">
+                小组 {g.groupName}
+              </div>
               <table className="w-full text-sm">
                 <thead className="bg-gray-50">
                   <tr>
@@ -54,16 +69,22 @@ export default async function StandingsPage({ params }: { params: Promise<{ id: 
                 </thead>
                 <tbody>
                   {g.standings.map((s: any, i: number) => (
-                    <tr key={s.teamId} className={i < 2 ? 'bg-green-50' : ''}>
+                    <tr key={s.teamId} className={i < 2 ? "bg-green-50" : ""}>
                       <td className="px-3 py-2 font-medium">{s.teamName}</td>
                       <td className="px-2 py-2 text-center">{s.played}</td>
                       <td className="px-2 py-2 text-center">{s.won}</td>
                       <td className="px-2 py-2 text-center">{s.drawn}</td>
                       <td className="px-2 py-2 text-center">{s.lost}</td>
                       <td className="px-2 py-2 text-center">{s.goalsFor}</td>
-                      <td className="px-2 py-2 text-center">{s.goalsAgainst}</td>
-                      <td className="px-2 py-2 text-center">{s.goalDifference}</td>
-                      <td className="px-2 py-2 text-center font-bold">{s.points}</td>
+                      <td className="px-2 py-2 text-center">
+                        {s.goalsAgainst}
+                      </td>
+                      <td className="px-2 py-2 text-center">
+                        {s.goalDifference}
+                      </td>
+                      <td className="px-2 py-2 text-center font-bold">
+                        {s.points}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

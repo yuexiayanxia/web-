@@ -32,6 +32,9 @@ export class CommentService {
   }
 
   async create(userId: number, matchId: number, content: string, parentId?: number) {
+    if (!content || !content.trim()) {
+      throw new BizError('VALIDATION_ERROR', '评论内容不能为空');
+    }
     const comment = this.commentModel.create({
       userId, matchId, content, parentId: parentId || null,
     } as any);
